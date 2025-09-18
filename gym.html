@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Controle de Treino — Gabriel</title>
+<style>
+  :root{
+    --bg:#071027;
+    --card:#0b1220;
+    --muted:#94a3b8;
+    --accent:#7c3aed;
+    --green:#28a745;
+    --red:#dc3545;
+    --blue:#007bff;
+    --purple:#6a0dad;
+    --glass:rgba(255,255,255,0.03);
+  }
+  *{box-sizing:border-box;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial}
+  body{margin:0;background:linear-gradient(180deg,#071029 0%, #071827 100%);color:#e6eef8;padding:16px}
+  .wrap{max-width:1100px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  h1{margin:0;font-size:20px}
+  .meta{color:var(--muted);font-size:13px}
+  .grid{display:grid;grid-template-columns:1fr 360px;gap:16px}
+  .card{background:var(--card);border-radius:12px;padding:14px;box-shadow:0 6px 18px rgba(2,6,23,0.6);margin-bottom:16px}
+  .exercise{border-radius:8px;padding:10px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);margin-bottom:10px}
+  .ex-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  label{display:block;font-size:13px;margin-top:8px;color:var(--muted)}
+  input[type=number], select{width:100%;padding:8px;border-radius:6px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit}
+  button{cursor:pointer;padding:8px 10px;border-radius:8px;border:0;background:var(--accent);color:white;font-weight:600}
+  .small-btn{padding:6px 8px;font-size:13px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap}
+  .timer{background:var(--glass);padding:12px;border-radius:10px}
+  .big-time{font-size:34px;font-weight:700}
+  .sets-row{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+  .set-pill{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.03);font-weight:700;cursor:pointer}
+  .set-pill.done{background:rgba(34,197,94,0.18);color:var(--green)}
+  .aside-section{margin-bottom:12px}
+  .calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .day{padding:8px;border-radius:8px;text-align:center;font-size:13px;cursor:pointer;background:rgba(255,255,255,0.02)}
+  .day.done{background:var(--green);color:#05220d}
+  .day.future{background:var(--purple)}
+  .day.missed{background:var(--red)}
+  .day.rest{background:var(--blue)}
+  .month-control{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .log-item{font-size:13px;color:var(--muted);margin-bottom:6px}
+  footer{color:var(--muted);font-size:13px;margin-top:12px;text-align:center}
+
+  /* responsive */
+  @media(max-width:920px){
+    .grid{grid-template-columns:1fr}
+    .big-time{font-size:28px}
+  }
+  @media(max-width:420px){
+    .ex-head{flex-direction:column;align-items:flex-start;gap:6px}
+    input[type=number]{font-size:14px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Controle de Treino — Gabriel</h1>
+      <div class="meta">4x/sem • Hipertrofia • Máquinas (inferiores) + Livres (superiores)</div>
+    </div>
+    <div class="meta">Hora local: <span id="nowClock">--:--</span></div>
+  </header>
+
+  <div class="grid">
+    <main>
+      <div id="program">
+        <!-- Cards serão renderizados aqui -->
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px 0">Abdômen (2x/sem — 10 min)</h3>
+        <ol style="margin:0;padding-left:18px;color:var(--muted)">
+          <li>Prancha isométrica — 3x30-45s</li>
+          <li>Elevação de pernas — 3x12-15</li>
+          <li>Crunch máquina / polia — 3x12-15</li>
+        </ol>
+      </div>
+    </main>
+
+    <aside>
+      <div class="card timer aside-section">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div>
+            <div class="meta">Cronômetro de descanso</div>
+            <div class="big-time" id="time">00:00</div>
+          </div>
+          <div class="controls">
+            <button id="start" class="small-btn">Iniciar</button>
+            <button id="pause" class="small-btn">Pausar</button>
+            <button id="reset" class="small-btn">Reset</button>
+          </div>
+        </div>
+
+        <label>Descanso padrão (s)</label>
+        <input id="defaultRest" type="number" value="90" min="10"/>
+
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <button id="autoNext" class="small-btn">Auto-next: OFF</button>
+          <button id="concluirTreino" class="small-btn" style="background:var(--green);">Concluir Treino</button>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="meta">Sessão atual</div>
+          <div id="currentSession" style="margin-top:6px;color:var(--muted)">Sem sessão ativa</div>
+        </div>
+
+        <div style="margin-top:12px">
+          <button id="clearData" class="small-btn" style="background:#ef4444">Limpar dados</button>
+        </div>
+      </div>
+
+      <div class="card aside-section">
+        <div class="month-control">
+          <button id="prevMonth" class="small-btn">&lt;</button>
+          <div id="monthLabel" class="meta"></div>
+          <button id="nextMonth" class="small-btn">&gt;</button>
+        </div>
+        <div id="calendar" class="calendar"></div>
+      </div>
+
+      <div class="card">
+        <h4 style="margin:0 0 8px 0">Registro rápido</h4>
+        <div id="log" style="color:var(--muted)"></div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>Salvo localmente no navegador • Ajuste cargas conforme evolução.</footer>
+</div>
+
+<script>
+/* --------------------------
+   Programa de treino (ABCD)
+   -------------------------- */
+const program = [
+  { day: 'Dia A - Peito + Tríceps', exercises: [
+    {name:'Supino reto barra', sets:4, reps:'8-10'},
+    {name:'Supino inclinado máquina', sets:3, reps:'10-12'},
+    {name:'Peck Deck (voador máquina)', sets:3, reps:'12'},
+    {name:'Paralelas assistidas (tríceps)', sets:3, reps:'8-10'},
+    {name:'Tríceps corda polia', sets:3, reps:'12'},
+    {name:'Tríceps testa barra W', sets:3, reps:'10'}
+  ]},
+  { day: 'Dia B - Pernas (quadríceps)', exercises: [
+    {name:'Leg Press 45°', sets:4, reps:'10'},
+    {name:'Agachamento Hack Machine', sets:3, reps:'8-10'},
+    {name:'Cadeira extensora', sets:3, reps:'12'},
+    {name:'Cadeira flexora', sets:3, reps:'10-12'},
+    {name:'Mesa flexora unilateral', sets:3, reps:'12 (cada)'},
+    {name:'Panturrilha no leg press', sets:4, reps:'15-20'}
+  ]},
+  { day: 'Dia C - Costas + Bíceps', exercises: [
+    {name:'Puxada alta frente', sets:4, reps:'8-10'},
+    {name:'Remada baixa máquina', sets:3, reps:'10'},
+    {name:'Remada unilateral halter', sets:3, reps:'10 (cada)'},
+    {name:'Crucifixo inverso máquina', sets:3, reps:'12'},
+    {name:'Rosca direta barra W', sets:3, reps:'10'},
+    {name:'Rosca alternada halteres', sets:3, reps:'12'},
+    {name:'Rosca martelo', sets:2, reps:'12'}
+  ]},
+  { day: 'Dia D - Pernas (posterior+glúteo) + Ombros', exercises: [
+    {name:'Stiff no smith machine', sets:4, reps:'8-10'},
+    {name:'Cadeira flexora', sets:3, reps:'12'},
+    {name:'Máquina abdutora', sets:3, reps:'12-15'},
+    {name:'Máquina adutora', sets:3, reps:'12-15'},
+    {name:'Desenvolvimento militar livre', sets:4, reps:'8-10'},
+    {name:'Elevação lateral no crossover', sets:3, reps:'12'},
+    {name:'Elevação frontal no crossover', sets:3, reps:'12'}
+  ]}
+];
+
+/* --------------------------
+   State & persistence
+   -------------------------- */
+const STORE_SESS = 'gabriel_treino_sessions_v4';
+const STORE_LOG = 'gabriel_treino_detailed_log_v1';
+let sessions = JSON.parse(localStorage.getItem(STORE_SESS) || '{}');
+let detailedLog = JSON.parse(localStorage.getItem(STORE_LOG) || '{}');
+
+/* initialize sessions structure for each exercise id */
+function ensureSessions(){
+  program.forEach((block, bi)=>{
+    block.exercises.forEach((ex, ei)=>{
+      const id = `d${bi}e${ei}`;
+      if(!sessions[id]){
+        sessions[id] = { done: 0, lastLoad: null }; 
+      }
+    });
+  });
+  localStorage.setItem(STORE_SESS, JSON.stringify(sessions));
+}
+ensureSessions();
+
+/* --------------------------
+   Helpers - date & schedule
+   -------------------------- */
+const trainingWeekdays = [1,2,4,5];
+const weekdayToProgramIdx = {1:0,2:1,4:2,5:3};
+
+function formatDateKey(date){
+  const y = date.getFullYear();
+  const m = String(date.getMonth()+1).padStart(2,'0');
+  const d = String(date.getDate()).padStart(2,'0');
+  return `${y}-${m}-${d}`;
+}
+function dateOnly(d){ const x = new Date(d); x.setHours(0,0,0,0); return x; }
+function isTrainingDay(date){ return trainingWeekdays.includes(date.getDay()); }
+
+/* --------------------------
+   Render Program
+   -------------------------- */
+function renderProgram(){
+  const container = document.getElementById('program');
+  container.innerHTML = '';
+
+  program.forEach((block, bi)=>{
+    const dayEl = document.createElement('div');
+    dayEl.className='card';
+    const h = document.createElement('h3'); h.textContent = block.day; h.style.margin='0 0 8px 0';
+    dayEl.appendChild(h);
+
+    block.exercises.forEach((ex, ei)=>{
+      const id = `d${bi}e${ei}`;
+      const exEl = document.createElement('div'); exEl.className='exercise';
+      exEl.innerHTML=`
+        <div class="ex-head">
+          <div>
+            <div style="font-weight:700">${ex.name}</div>
+            <div class="meta">${ex.reps} • ${ex.sets} séries</div>
+          </div>
+          <div style="width:140px;text-align:right">
+            <div style="font-size:13px;color:var(--muted)">Carga atual (kg)</div>
+            <input data-id="${id}" class="load-input" type="number" min="0" step="1" style="width:120px;margin-top:6px"/>
+          </div>
+        </div>
+        <div class="sets-row" id="sets-${id}"></div>
+      `;
+      dayEl.appendChild(exEl);
+
+      const loadInput = exEl.querySelector('.load-input');
+      loadInput.value = sessions[id] && sessions[id].lastLoad ? sessions[id].lastLoad : '';
+      loadInput.addEventListener('change', ()=> {
+        sessions[id].lastLoad = loadInput.value ? Number(loadInput.value) : null;
+        saveSessions(); renderLog();
+      });
+
+      const setsRow = exEl.querySelector(`#sets-${id}`);
+      for(let s=1;s<=ex.sets;s++){
+        const pill = document.createElement('div');
+        pill.className='set-pill';
+        if(sessions[id].done >= s) pill.classList.add('done');
+        pill.textContent=`S${s}`;
+        pill.dataset.id=id;
+        pill.dataset.set=s;
+        pill.addEventListener('click', onSetClick);
+        setsRow.appendChild(pill);
+      }
+    });
+
+    container.appendChild(dayEl);
+  });
+
+  renderLog();
+}
+
+/* --------------------------
+   Set click handler
+   -------------------------- */
+let autoNext = false;
+function onSetClick(e){
+  const id = e.currentTarget.dataset.id;
+  const setNumber = Number(e.currentTarget.dataset.set);
+  const rec = sessions[id] || {done:0,lastLoad:null};
+  if(rec.done >= setNumber){
+    rec.done = setNumber - 1;
+  } else {
+    rec.done = setNumber;
+
+    // salvar log detalhado
+    const todayKey = formatDateKey(new Date());
+    if(!detailedLog[todayKey]) detailedLog[todayKey]=[];
+    const exerciseName = getExerciseName(id);
+    const load = rec.lastLoad || 0;
+    // remover entrada anterior do mesmo exercício do dia
+    detailedLog[todayKey] = detailedLog[todayKey].filter(item=>item.exercise!==exerciseName);
+    detailedLog[todayKey].push({exercise:exerciseName, setsDone:rec.done, load});
+    localStorage.setItem(STORE_LOG, JSON.stringify(detailedLog));
+
+    const rest = Number(document.getElementById('defaultRest').value) || 60;
+    if(autoNext) startTimer(rest);
+    document.getElementById('currentSession').textContent = `Última: ${exerciseName} • S${setNumber}`;
+  }
+  sessions[id] = rec;
+  saveSessions();
+  renderProgram();
+}
+
+function getExerciseName(id){
+  const match = id.match(/d(\d+)e(\d+)/);
+  if(!match) return '';
+  return program[Number(match[1])].exercises[Number(match[2])].name;
+}
+
+/* --------------------------
+   Save & Render Log
+   -------------------------- */
+function saveSessions(){ localStorage.setItem(STORE_SESS, JSON.stringify(sessions)); }
+
+function renderLog(){
+  const log = document.getElementById('log');
+  log.innerHTML='';
+  const sortedDates = Object.keys(detailedLog).sort();
+  sortedDates.forEach(date=>{
+    const dayDiv = document.createElement('div');
+    dayDiv.innerHTML = `<strong>${date}</strong>`;
+    log.appendChild(dayDiv);
+    detailedLog[date].forEach(item=>{
+      const entry = document.createElement('div');
+      entry.className='log-item';
+      entry.textContent=` - ${item.exercise}: ${item.setsDone} séries, ${item.load} kg`;
+      log.appendChild(entry);
+    });
+  });
+}
+
+/* --------------------------
+   Timer
+   -------------------------- */
+let timerInterval = null;
+let remaining = 0;
+
+function formatTime(s){
+  const mm = String(Math.floor(s/60)).padStart(2,'0');
+  const ss = String(s%60).padStart(2,'0');
+  return `${mm}:${ss}`;
+}
+function updateTimeUI(){ document.getElementById('time').textContent=formatTime(remaining); }
+function startTimer(seconds=null){ 
+  if(seconds!==null) remaining=seconds;
+  if(timerInterval) clearInterval(timerInterval);
+  timerInterval=setInterval(()=>{
+    if(remaining>0){remaining--;updateTimeUI();}
+    else{clearInterval(timerInterval);timerInterval=null;alert('Descanso finalizado!');}
+  },1000);
+  updateTimeUI();
+}
+function pauseTimer(){if(timerInterval){clearInterval(timerInterval);timerInterval=null;}}
+function resetTimer(){if(timerInterval){clearInterval(timerInterval);timerInterval=null;}remaining=0;updateTimeUI();}
+
+document.getElementById('start').addEventListener('click',()=>{const v=Number(document.getElementById('defaultRest').value)||60;if(!timerInterval) startTimer(v);});
+document.getElementById('pause').addEventListener('click',pauseTimer);
+document.getElementById('reset').addEventListener('click',resetTimer);
+document.getElementById('autoNext').addEventListener('click',()=>{
+  autoNext=!autoNext;
+  document.getElementById('autoNext').textContent=`Auto-next: ${autoNext?'ON':'OFF'}`;
+});
+
+/* --------------------------
+   Calendar
+   -------------------------- */
+const calendarEl=document.getElementById('calendar');
+const monthLabel=document.getElementById('monthLabel');
+let viewDate=dateOnly(new Date());
+
+function saveCalendar(){localStorage.setItem('gabriel_treino_calendar_v4',JSON.stringify(detailedLog));}
+function renderCalendar(){
+  calendarEl.innerHTML='';
+  const year=viewDate.getFullYear();
+  const month=viewDate.getMonth();
+  const daysInMonth=new Date(year,month+1,0).getDate();
+  const firstWeekday=new Date(year,month,1).getDay();
+  const todayDateOnly=dateOnly(new Date());
+  const nameMonth=viewDate.toLocaleString('pt-BR',{month:'long',year:'numeric'});
+  monthLabel.textContent=nameMonth.charAt(0).toUpperCase()+nameMonth.slice(1);
+
+  for(let i=0;i<firstWeekday;i++){
+    const blank=document.createElement('div');calendarEl.appendChild(blank);
+  }
+
+  for(let d=1;d<=daysInMonth;d++){
+    const dateObj=new Date(year,month,d);
+    const dateKey=formatDateKey(dateObj);
+    const dayEl=document.createElement('div');dayEl.className='day';dayEl.textContent=d;
+
+    const isFuture=dateOnly(dateObj)>todayDateOnly;
+    const isPast=dateOnly(dateObj)<todayDateOnly;
+    const training=isTrainingDay(dateObj);
+
+    if(detailedLog[dateKey] && detailedLog[dateKey].length>0){
+      dayEl.classList.add('done');
+      dayEl.title='Treino concluído';
+    } else if(!training){
+      dayEl.classList.add('rest');
+      dayEl.title='Dia de descanso';
+    } else if(isFuture && training){
+      dayEl.classList.add('future');
+      dayEl.title='Treino futuro';
+    } else if(isPast && training){
+      dayEl.classList.add('missed');
+      dayEl.title='Treino perdido (não marcado)';
+    }
+
+    calendarEl.appendChild(dayEl);
+  }
+}
+
+document.getElementById('prevMonth').addEventListener('click',()=>{
+  viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth()-1,1);
+  renderCalendar();
+});
+document.getElementById('nextMonth').addEventListener('click',()=>{
+  viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth()+1,1);
+  renderCalendar();
+});
+
+/* Concluir Treino (marca todas as séries do dia) */
+document.getElementById('concluirTreino').addEventListener('click',()=>{
+  const today=new Date();
+  const todayKey=formatDateKey(today);
+  const wd=today.getDay();
+  if(weekdayToProgramIdx[wd]!==undefined){
+    const progIdx=weekdayToProgramIdx[wd];
+    const block=program[progIdx];
+    block.exercises.forEach((ex,ei)=>{
+      const id=`d${progIdx}e${ei}`;
+      sessions[id]=sessions[id]||{done:0,lastLoad:null};
+      sessions[id].done=ex.sets;
+
+      if(!detailedLog[todayKey]) detailedLog[todayKey]=[];
+      detailedLog[todayKey] = detailedLog[todayKey].filter(item=>item.exercise!==ex.name);
+      detailedLog[todayKey].push({exercise:ex.name, setsDone:ex.sets, load:sessions[id].lastLoad||0});
+    });
+    saveSessions(); saveCalendar(); renderProgram(); renderCalendar(); renderLog();
+    alert('Treino concluído e registrado ✅');
+  }
+});
+
+/* Clear all data */
+document.getElementById('clearData').addEventListener('click',()=>{
+  if(confirm('Zerar todo o histórico de séries e calendário?')){
+    sessions={}; detailedLog={}; ensureSessions(); saveSessions(); saveCalendar();
+    renderProgram(); renderCalendar(); renderLog();
+  }
+});
+
+/* --------------------------
+   Init & Clock
+   -------------------------- */
+function init(){
+  function updateNow(){const n=new Date();document.getElementById('nowClock').textContent=n.toLocaleTimeString();}
+  updateNow(); setInterval(updateNow,1000);
+  renderProgram(); renderCalendar(); renderLog(); updateTimeUI();
+}
+init();
+window.addEventListener('beforeunload',()=>{saveSessions(); saveCalendar();});
+</script>
+</body>
+</html>
